@@ -1,0 +1,303 @@
+{
+  "name": "Smart business assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4c49a5f-a4f8-4069-a3dd-73868bfd9b67",
+              "name": "quantity",
+              "value": "={{ Number($('Распознать заказ').first().json.quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "183a7ea4-ffa7-4399-bbe2-e313c48f0395",
+              "name": "total_cost",
+              "value": "={{ Number($json.Price_USD) * Number($('Распознать заказ').first().json.quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "96e15fbc-1415-4819-a672-1d44c869bac8",
+              "name": "stock_status",
+              "value": "={{ Number($json.Stock) >= Number($('Распознать заказ').first().json.quantity) ? \"Достаточно товара\" : \"Недостаточно товара\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        688,
+        -32
+      ],
+      "id": "a7fb2f73-c488-4d28-8ba1-1e0f10ab3cad",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "chatId": "[REDACTED]",
+        "text": "=📦 Проверка заказа\n\nТовар: {{ $json.Product }}\nКоличество: {{ $json.quantity }}\nЦена: {{ $json.Price_USD }} $\nИтого: {{ $json.total_cost }} $\nОстаток: {{ $json.Stock }} шт.\nСтатус: {{ $json.stock_status }}\n\nАвтоматически обработано с помощью n8n 🤖",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -32
+      ],
+      "id": "ca174e42-6a8d-49ae-b3c1-0e6dc6b496df",
+      "name": "Send a text message",
+      "webhookId": "f57fe5f5-cbf6-469b-abf6-2a206b48e44d",
+      "credentials": {
+        "telegramApi": {
+          "id": "[REDACTED]",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        192
+      ],
+      "id": "4d6dd080-2170-4bd8-afd6-935df258d29b",
+      "name": "Telegram Trigger",
+      "webhookId": "81495566-09c2-43d4-8d8c-49741d0b301c",
+      "credentials": {
+        "telegramApi": {
+          "id": "[REDACTED]",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Ты — AI-ассистент отдела продаж.\n\nПроанализируй сообщение клиента и извлеки:\n\n1. Название товара.\n2. Количество товара.\n\nВерни только JSON без пояснений:\n\n{\n\"product\": \"название товара\",\n\"quantity\": 1\n}\n\nПравила:\n\n- Если количество не указано, используй 1.\n- Если товар не найден, product должен быть пустой строкой.\n- Не придумывай название товара.\n\nСообщение клиента:\n{{ $json.message.text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        208
+      ],
+      "id": "5897e188-7242-4474-8b64-84a4b1a05d7b",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "[REDACTED]",
+          "mode": "list",
+          "cachedResultName": "Smart_Business_Assistant_Products",
+          "cachedResultUrl": "[REDACTED]"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 480833670,
+          "mode": "list",
+          "cachedResultName": "Products",
+          "cachedResultUrl": "[REDACTED]"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Product",
+              "lookupValue": "={{ $json.product }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        176
+      ],
+      "id": "e54024ff-dcfc-4283-89e7-0e20db5d1f44",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "[REDACTED]",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f2d6105-d331-4f02-94d7-e8dd6935c593",
+              "name": "quantity",
+              "value": "={{ $('Распознать заказ').first().json.quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "e0232ec0-610a-4c79-9102-67ada26f6313",
+              "name": "total_cost",
+              "value": "={{ Number($json.Price_USD) * Number($json.quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "e3ed2c18-9a74-4aac-ad43-80622d088e5e",
+              "name": "stock_status",
+              "value": "={{ Number($json.Stock) >= Number($('Edit Fields').first().json.quantity) ? \"Достаточно товара\" : \"Недостаточно товара\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        192
+      ],
+      "id": "be5f70c1-7005-4d1b-bb1e-004e082ba37b",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9471a5d-1563-485d-b906-3e98855a47b4",
+              "name": "=quantity",
+              "value": "={{ Number(JSON.parse($json.output[0].content[0].text).quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "ce4c1d2d-81a8-4d2a-b9c6-153b2bc32383",
+              "name": "product",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).product }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        192
+      ],
+      "id": "a0839557-392c-4ce6-9b68-0c94125917f2",
+      "name": "Распознать заказ"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Распознать заказ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Распознать заказ": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7d2b9721-7205-4325-bf03-808cab870a3f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "[REDACTED]"
+  },
+  "nodeGroups": [],
+  "id": "eIS8URhxKsogltoS",
+  "tags": []
+}
